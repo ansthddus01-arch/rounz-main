@@ -1,26 +1,65 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+  피그마 1920px 프레임 기준 비율 단위
+  - Tailwind 숫자 유틸(w-439, gap-194, top-853 …)이 모두 "피그마 px × 화면비"로 계산됩니다.
+  - 1920px 이상에서는 피그마와 1:1, 그 이하에서는 같은 비율로 줄어듭니다.
+*/
+@theme {
+  --spacing: calc(min(100vw, 1920px) / 1920);
+
+  --color-point: #007be5;
+  --color-main: #4aa8ff;
+  --color-ink: #222831;
+  --color-snow: #f9fcff;
+  --color-sale: #ff2e2e;
+  --color-gold: #ffc943;
+  --color-frame: #bababa;
+
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-display: var(--font-special-gothic), "Pretendard Variable", sans-serif;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
+/* 모바일은 한 화면에 들어오도록 기준 폭을 줄여 요소를 키웁니다 */
+@media (width < 48rem) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --spacing: calc(100vw / 900);
   }
 }
 
+/* 피그마 px 기준 폰트 크기: fs-144 → 144px(1920 기준) */
+@utility fs-* {
+  font-size: calc(var(--spacing) * --value(number));
+}
+
+/* 피그마 px 기준 radius: radius-20 → 20px(1920 기준) */
+@utility radius-* {
+  border-radius: calc(var(--spacing) * --value(number));
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-snow);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 외곽선 텍스트 (New In - MELT C3) */
+.text-outline {
+  color: transparent;
+  -webkit-text-stroke: 1px #f9fcff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

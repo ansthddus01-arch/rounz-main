@@ -1,9 +1,12 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  images: {
+    // data/products.json 상품 이미지
+    remotePatterns: [{ protocol: "https", hostname: "image.rounz.com" }],
+  },
   turbopack: {
     rules: {
       "*.css": {

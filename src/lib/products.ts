@@ -129,19 +129,19 @@ export async function getMainData(): Promise<MainData> {
       model: "melt",
       defaultColor: 0, // 피그마: MELT C3
       colors: [
-        color("3025698", "c3", "#D4CCCA", "밀키베이지", "/images/newin_melt_c3.png", "/images/newin_melt_c3_shadow.png"),
-        color("3025696", "c1", "#1d1d1d", "블랙", "/images/newin_melt_c1.png"),
-        color("3025697", "c2", HAVANA, "다크하바나", "/images/newin_melt_c2.png"),
+        color("3025698", "c3", "#D4CCCA", "밀키베이지", "/images/newin_melt_c3_v3.png", "/images/newin_melt_c3_shadow.png"),
+        color("3025696", "c1", "#1d1d1d", "블랙", "/images/newin_melt_c1_v3.png"),
+        color("3025697", "c2", HAVANA, "다크하바나", "/images/newin_melt_c2_v3.png"),
       ],
     },
     {
       model: "tie",
       defaultColor: 0,
       colors: [
-        color("3025689", "c1", "#1d1d1d", "블랙", "/images/newin_tie_c1_v2.png"),
-        color("3025690", "c2", HAVANA, "다크하바나", "/images/newin_tie_c2_v2.png"),
-        color("3025691", "c3", "radial-gradient(circle at 30% 30%, #c98a4f 0 25%, #7a2e22 26% 55%, #e0b989 56%)", "버건디", "/images/newin_tie_c3_v2.png"),
-        color("3025692", "c4", "#a88a3c", "브라운", "/images/newin_tie_c4_v2.png"),
+        color("3025689", "c1", "#1d1d1d", "블랙", "/images/newin_tie_c1_v4.png"),
+        color("3025690", "c2", HAVANA, "다크하바나", "/images/newin_tie_c2_v4.png"),
+        color("3025691", "c3", "radial-gradient(circle at 30% 30%, #c98a4f 0 25%, #7a2e22 26% 55%, #e0b989 56%)", "버건디", "/images/newin_tie_c3_v4.png"),
+        color("3025692", "c4", "#a88a3c", "브라운", "/images/newin_tie_c4_v4.png"),
       ],
     },
   ];

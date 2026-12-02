@@ -175,7 +175,8 @@ export default function NewCollection({ items }: { items: NewInModel[] }) {
                 animate={{ scale: [1, 0.94, 1], opacity: [0.5, 0.3, 0.5] }}
                 transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
               >
-                <Image src={item.shadow} alt="" fill sizes="42vw" className="object-cover" />
+                {/* brightness-0: 어떤 이미지든 검은 실루엣으로 (밝은 제품 이미지가 흰 번짐으로 보이지 않게) */}
+                <Image src={item.shadow} alt="" fill sizes="42vw" className="object-cover brightness-0" />
               </motion.div>
 
               <motion.div

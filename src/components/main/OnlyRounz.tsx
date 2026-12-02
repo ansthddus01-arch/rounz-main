@@ -7,6 +7,35 @@ import type { OnlyRounzTab, Product } from "@/lib/products";
 
 const won = (n: number) => n.toLocaleString("ko-KR");
 
+/**
+ * 오른쪽 배너 - 브랜드(탭)마다 모델 이미지와 문구가 바뀜
+ *  - style:work 는 피그마 시안 그대로(only_banner.jpg)
+ *  - 나머지는 각 브랜드 상품의 착용 컷(image.rounz.com, next.config remotePatterns 허용)
+ */
+type Banner = { image: string; alt: string; title: [string, string]; desc: string; position?: string };
+const BANNERS: Record<string, Banner> = {
+  basic: {
+    image: "https://image.rounz.com/_data/product/ROUNZBASIC/ROUNZ-BASIC-B3/ROUNZ-BASIC-B3_06.webp",
+    alt: "라운즈 베이직 메탈 안경을 쓴 여성 모델",
+    title: ["매일 손이 가는", "데일리 베이직 프레임"],
+    desc: "가볍고 편안한 착용감, 부담 없는 가격의 데일리 아이웨어",
+    position: "50% 30%",
+  },
+  stylework: {
+    image: "/images/only_banner.jpg",
+    alt: "스타일워크 안경을 쓴 두 모델",
+    title: ["취향에 맞게 고르는", "아이웨어 스타일 가이드"],
+    desc: "베이직부터 트렌디한 프레임까지, style:work 추천 아이웨어",
+  },
+  standard: {
+    image: "https://image.rounz.com/_data/product/ROUNZSTANDARD/ROUNZ-STANDARD-BASIC-03-BLACK(50)/ROUNZ-STANDARD-BASIC-03-BLACK(50)_09.webp",
+    alt: "라운즈 스탠다드 안경을 쓴 남성 모델",
+    title: ["가볍게 완성하는", "티타늄 스탠다드 핏"],
+    desc: "초경량 소재와 정교한 마감, 기본에 충실한 스탠다드 안경",
+    position: "50% 25%",
+  },
+};
+
 function ProductCard({ product, index }: { product: Product; index: number }) {
   const [hovered, setHovered] = useState(false);
 
@@ -64,6 +93,7 @@ export default function OnlyRounz({ tabs }: { tabs: OnlyRounzTab[] }) {
   // 피그마 기본 선택: style:work
   const [active, setActive] = useState(() => Math.max(0, tabs.findIndex((t) => t.key === "stylework")));
   const tab = tabs[active];
+  const banner = BANNERS[tab.key] ?? BANNERS.stylework;
   const move = (dir: 1 | -1) => setActive((i) => (i + dir + tabs.length) % tabs.length);
 
   return (
@@ -112,37 +142,51 @@ export default function OnlyRounz({ tabs }: { tabs: OnlyRounzTab[] }) {
           </ul>
 
           <a href="#" className="group relative flex h-620 w-627 flex-col items-center justify-end overflow-hidden rounded-br-[calc(var(--spacing)*55)] px-129 py-50 max-md:w-full">
-            <Image
-              src="/images/only_banner.jpg"
-              alt=""
-              fill
-              sizes="(max-width: 768px) 100vw, 33vw"
-              className="object-cover transition-transform duration-700 group-hover:scale-105"
-            />
-            <span aria-hidden className="absolute inset-0 bg-black/30" />
-            <div className="relative flex w-full flex-col items-center gap-15 text-center uppercase">
-              <AnimatePresence mode="wait">
-                <motion.p
-                  key={tab.key}
-                  className="fs-16 leading-none font-bold tracking-[-0.05em] text-gold max-md:fs-24"
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -8 }}
+            {/* 브랜드별 모델 이미지 - 모두 깔아두고 선택된 것만 보이게 (전환 시 깜빡임 없이 크로스페이드) */}
+            {tabs.map((t) => {
+              const b = BANNERS[t.key] ?? BANNERS.stylework;
+              const on = t.key === tab.key;
+              return (
+                <motion.div
+                  key={t.key}
+                  aria-hidden={!on}
+                  className="absolute inset-0"
+                  initial={false}
+                  animate={{ opacity: on ? 1 : 0, scale: on ? 1 : 1.06 }}
+                  transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
                 >
-                  {tab.label}
-                </motion.p>
-              </AnimatePresence>
-              <div className="flex flex-col gap-10 text-snow">
-                <h3 className="fs-40 leading-[1.25] font-bold tracking-[-0.05em] max-md:fs-56">
-                  취향에 맞게 고르는
-                  <br />
-                  아이웨어 스타일 가이드
-                </h3>
-                <p className="fs-14 leading-none tracking-[-0.05em] max-md:fs-22">
-                  베이직부터 트렌디한 프레임까지, {tab.label} 추천 아이웨어
-                </p>
-              </div>
-            </div>
+                  <Image
+                    src={b.image}
+                    alt={on ? b.alt : ""}
+                    fill
+                    sizes="(max-width: 768px) 100vw, 33vw"
+                    style={{ objectPosition: b.position ?? "50% 50%" }}
+                    className="object-cover transition-transform duration-700 group-hover:scale-105"
+                  />
+                </motion.div>
+              );
+            })}
+            <span aria-hidden className="absolute inset-0 bg-black/30" />
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={tab.key}
+                className="relative flex w-full flex-col items-center gap-15 text-center uppercase"
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                transition={{ duration: 0.35 }}
+              >
+                <p className="fs-16 leading-none font-bold tracking-[-0.05em] text-gold max-md:fs-24">{tab.label}</p>
+                <div className="flex flex-col gap-10 text-snow">
+                  <h3 className="fs-40 leading-[1.25] font-bold tracking-[-0.05em] whitespace-nowrap max-md:fs-56">
+                    {banner.title[0]}
+                    <br />
+                    {banner.title[1]}
+                  </h3>
+                  <p className="fs-14 leading-none tracking-[-0.05em] max-md:fs-22">{banner.desc}</p>
+                </div>
+              </motion.div>
+            </AnimatePresence>
           </a>
         </div>
       </div>

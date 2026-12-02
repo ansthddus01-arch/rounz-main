@@ -12,8 +12,10 @@ import { LayoutGroup, motion, useInView, useReducedMotion } from "motion/react";
  *  - 얼굴로 가는 안경은 처음부터 wear(앞테만) 이미지라 날아가는 동안 다리가 보이지 않는다
  *
  * 이미지
- *  - crop: 진열용 상품 사진 (다리가 렌즈 안으로 비침)
- *  - wear: 얼굴에 씌울 때 쓰는 앞테만 남긴 사진. crop 과 캔버스(1408×462)와 위치가 같아 바꿔 끼워도 어긋나지 않음
+ *  - 실제 라운즈 상품(products.json 의 id)의 정면 사진에서 배경을 지운 것
+ *  - crop: 진열용 (다리가 렌즈 안으로 비침)
+ *  - wear: 얼굴에 씌울 때 쓰는 앞테만 남긴 사진. crop 과 캔버스 크기·위치가 같아 바꿔 끼워도 어긋나지 않음
+ *  - fit 은 렌즈 간격 = 눈동자 간격 × 1.12 (실제 상품 테가 두꺼워 1.2 보다 살짝 작게)
  *
  * fit = 모델 이미지(hero_model_bare.png, 1324×1188) 기준 % 값
  *  - 두 렌즈 가운데를 두 눈동자(581.7, 420.1)·(770.3, 417.4)에 맞추고, 렌즈 간격 = 눈동자 간격 × 1.2,
@@ -21,10 +23,10 @@ import { LayoutGroup, motion, useInView, useReducedMotion } from "motion/react";
  *  - 얼굴이 0.82° 기울어 있어 같은 각도로 돌린다
  */
 const GLASSES = [
-  { crop: "/images/hero_glasses1_crop.png", wear: "/images/hero_glasses1_wear.png", alt: "투명 라운드 안경", w: 294, fit: { left: 34.09, top: 30.1, width: 33.95 } },
-  { crop: "/images/hero_glasses2_crop.png", wear: "/images/hero_glasses2_wear.png", alt: "투명 블루 안경", w: 294, fit: { left: 33.4, top: 29.77, width: 35.29 } },
-  { crop: "/images/hero_glasses3_crop.png", wear: "/images/hero_glasses3_wear.png", alt: "블랙 뿔테 안경", w: 295, fit: { left: 34.31, top: 30.06, width: 33.51 } },
-  { crop: "/images/hero_glasses4_crop.png", wear: "/images/hero_glasses4_wear.png", alt: "골드 메탈 안경", w: 319, fit: { left: 34.28, top: 30.48, width: 33.59 } },
+  { id: "3015136", crop: "/images/hero_frame1_crop.png", wear: "/images/hero_frame1_wear.png", alt: "라운즈스탠다드 BASIC 05 라이트 엠버 투명 안경테", width: 753, height: 253, w: 294, fit: { left: 34.33, top: 29.79, width: 33.53 } },
+  { id: "3015145", crop: "/images/hero_frame2_crop.png", wear: "/images/hero_frame2_wear.png", alt: "라운즈스탠다드 BASIC 08 라이트 그레이 투명 안경테", width: 752, height: 264, w: 294, fit: { left: 34.95, top: 30.0, width: 32.23 } },
+  { id: "3015144", crop: "/images/hero_frame3_crop.png", wear: "/images/hero_frame3_wear.png", alt: "라운즈스탠다드 BASIC 08 블랙 안경테", width: 752, height: 265, w: 295, fit: { left: 35.09, top: 30.05, width: 31.96 } },
+  { id: "3008587", crop: "/images/hero_frame4_crop.png", wear: "/images/hero_frame4_wear.png", alt: "라운즈스탠다드 TITANIUM 04 로즈골드 안경테", width: 564, height: 193, w: 300, fit: { left: 35.43, top: 30.37, width: 31.32 } },
 ];
 
 /** 피그마 기본 하이라이트: 3번째(블랙 뿔테) - 자동 순환도 여기서 시작 */
@@ -85,7 +87,7 @@ export default function Hero() {
           {/* 얼굴용 안경 미리 불러오기 (처음 씌울 때 빈 칸이 보이지 않게) */}
           <div aria-hidden className="pointer-events-none absolute size-0 overflow-hidden opacity-0">
             {GLASSES.map((g) => (
-              <Image key={g.wear} src={g.wear} alt="" width={1408} height={462} sizes={GLASSES_SIZES} loading="eager" />
+              <Image key={g.wear} src={g.wear} alt="" width={g.width} height={g.height} sizes={GLASSES_SIZES} loading="eager" />
             ))}
           </div>
 
@@ -105,7 +107,7 @@ export default function Hero() {
                 rotate: FACE_TILT,
               }}
             >
-              <Image src={current.wear} alt="" width={1408} height={462} sizes={GLASSES_SIZES} className="h-auto w-full" />
+              <Image src={current.wear} alt="" width={current.width} height={current.height} sizes={GLASSES_SIZES} className="h-auto w-full" />
             </motion.div>
           )}
         </div>
@@ -118,7 +120,7 @@ export default function Hero() {
             return (
               <li key={g.crop} style={{ width: `calc(var(--spacing) * ${g.w})` }} className="relative max-md:w-190!">
                 {/* 자리 유지용 (안경이 얼굴로 가도 줄이 흔들리지 않게, 보이지 않음) */}
-                <Image src={g.crop} alt="" aria-hidden width={1408} height={462} sizes={GLASSES_SIZES} className="invisible h-auto w-full" />
+                <Image src={g.crop} alt="" aria-hidden width={g.width} height={g.height} sizes={GLASSES_SIZES} className="invisible h-auto w-full" />
                 {!isWorn && (
                   <motion.div
                     layoutId={`hero-glasses-${i}`}
@@ -137,8 +139,8 @@ export default function Hero() {
                             <Image
                               src={g.crop}
                               alt={g.alt}
-                              width={1408}
-                              height={462}
+                              width={g.width}
+                              height={g.height}
                               sizes={GLASSES_SIZES}
                               className={`h-auto w-full transition-[opacity,filter] duration-500 ${
                                 isActive ? "drop-shadow-[0_0_5px_#007be5]" : "opacity-50 blur-[1px]"
@@ -153,7 +155,7 @@ export default function Hero() {
                               animate={{ opacity: 0 }}
                               transition={swap}
                             >
-                              <Image src={g.wear} alt="" width={1408} height={462} sizes={GLASSES_SIZES} className="h-auto w-full" />
+                              <Image src={g.wear} alt="" width={g.width} height={g.height} sizes={GLASSES_SIZES} className="h-auto w-full" />
                             </motion.div>
                           )}
                         </>

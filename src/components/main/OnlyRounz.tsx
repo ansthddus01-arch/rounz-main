@@ -58,14 +58,20 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
         onBlur={() => setHovered(false)}
       >
         <div className="relative h-246 w-245 overflow-hidden bg-[#f6f6f6]">
-          {/* 호버: 제품 바운스 + 다른 구도 이미지 */}
+          {/* 호버: 다른 구도 이미지로 부드럽게 겹쳐 바뀜 (튀는 움직임 없이 아주 살짝 확대) */}
           <motion.div
             className="absolute inset-0"
-            animate={hovered ? { y: [0, -18, 0, -8, 0], scale: 1.04 } : { y: 0, scale: 1 }}
-            transition={hovered ? { duration: 0.8, ease: "easeOut" } : { duration: 0.3 }}
+            initial={false}
+            animate={{ scale: hovered ? 1.03 : 1 }}
+            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
           >
             <Image src={product.image} alt={product.name} fill sizes="245px" className="object-cover" />
-            <motion.div className="absolute inset-0" initial={false} animate={{ opacity: hovered ? 1 : 0 }} transition={{ duration: 0.35 }}>
+            <motion.div
+              className="absolute inset-0"
+              initial={false}
+              animate={{ opacity: hovered ? 1 : 0 }}
+              transition={{ duration: 0.5, ease: "easeInOut" }}
+            >
               <Image src={product.hoverImage} alt="" fill sizes="245px" className="object-cover" />
             </motion.div>
           </motion.div>

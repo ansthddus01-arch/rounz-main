@@ -1,18 +1,56 @@
 "use client";
 
 import Image from "next/image";
-import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from "motion/react";
+import { AnimatePresence, motion, useMotionValue, useSpring, useTransform, type Variants } from "motion/react";
 import { useState, type PointerEvent } from "react";
-import type { NewInItem } from "@/lib/products";
+import type { NewInModel } from "@/lib/products";
 
-export default function NewCollection({ items }: { items: NewInItem[] }) {
-  const [active, setActive] = useState(0);
-  const [dir, setDir] = useState<1 | -1>(1);
-  const item = items[active];
+/**
+ * 신제품 (PUBLIC BEACON)
+ *  - 좌우 화살표: 다른 제품(모델)으로 넘김 - 옆으로 밀려나며 바뀜
+ *  - 컬러 스와치: 같은 제품의 다른 컬러 - 제자리에서 부드럽게 겹쳐 바뀜
+ */
+type Change = { kind: "model" | "color"; dir: 1 | -1 };
 
-  const go = (next: number) => {
-    setDir(next >= active ? 1 : -1);
-    setActive((next + items.length) % items.length);
+const SLIDE = { type: "spring", stiffness: 120, damping: 18 } as const;
+
+const visualVariants: Variants = {
+  enter: (c: Change) =>
+    c.kind === "model" ? { opacity: 0, x: 120 * c.dir, rotate: 8 * c.dir, scale: 1 } : { opacity: 0, x: 0, rotate: 0, scale: 0.97 },
+  center: { opacity: 1, x: 0, rotate: 0, scale: 1, transition: SLIDE },
+  exit: (c: Change) =>
+    c.kind === "model"
+      ? { opacity: 0, x: -120 * c.dir, rotate: -8 * c.dir, transition: SLIDE }
+      : { opacity: 0, scale: 1.02, transition: { duration: 0.35 } },
+};
+
+const textVariants: Variants = {
+  enter: (c: Change) => (c.kind === "model" ? { opacity: 0, x: 40 * c.dir, y: 0 } : { opacity: 0, x: 0, y: 10 }),
+  center: { opacity: 1, x: 0, y: 0, transition: { duration: 0.3 } },
+  exit: (c: Change) =>
+    c.kind === "model" ? { opacity: 0, x: -40 * c.dir, transition: { duration: 0.2 } } : { opacity: 0, y: -10, transition: { duration: 0.15 } },
+};
+
+export default function NewCollection({ items }: { items: NewInModel[] }) {
+  const [modelIdx, setModelIdx] = useState(0);
+  const [colorIdx, setColorIdx] = useState(items[0]?.defaultColor ?? 0);
+  // 마지막 변화가 모델 넘김인지(방향 포함) 컬러 변경인지
+  const [change, setChange] = useState<Change>({ kind: "model", dir: 1 });
+
+  const model = items[modelIdx];
+  const item = model.colors[colorIdx] ?? model.colors[0];
+  const isModel = change.kind === "model";
+
+  const goModel = (step: 1 | -1) => {
+    const next = (modelIdx + step + items.length) % items.length;
+    setChange({ kind: "model", dir: step });
+    setModelIdx(next);
+    setColorIdx(items[next].defaultColor);
+  };
+  const pickColor = (i: number) => {
+    if (i === colorIdx) return;
+    setChange({ kind: "color", dir: 1 });
+    setColorIdx(i);
   };
 
   // 마우스 위치에 따라 제품이 기울어지는 3D 틸트
@@ -38,23 +76,35 @@ export default function NewCollection({ items }: { items: NewInItem[] }) {
           <p className="font-[Arial,sans-serif] fs-56 font-bold tracking-[-0.05em] text-point">New In</p>
           <h2 id="new-in-title" className="flex flex-col fs-108 font-black uppercase max-md:fs-96">
             <span className="text-white">public beacon</span>
-            <AnimatePresence mode="wait" initial={false}>
+            <AnimatePresence mode="wait" initial={false} custom={change}>
               <motion.span
-                key={item.model}
+                key={`${model.model} ${item.code}`}
                 className="text-outline"
-                initial={{ opacity: 0, x: 40 * dir }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -40 * dir }}
-                transition={{ duration: 0.4 }}
+                custom={change}
+                variants={textVariants}
+                initial="enter"
+                animate="center"
+                exit="exit"
               >
-                {item.model}
+                {model.model} {item.code}
               </motion.span>
             </AnimatePresence>
           </h2>
         </div>
 
         <div className="mt-80 flex flex-col gap-36 text-snow">
-          <p className="fs-28 leading-[calc(var(--spacing)*24)] font-bold tracking-[-0.05em] max-md:fs-36 max-md:leading-tight">{item.name}</p>
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.p
+              key={item.id}
+              className="fs-28 leading-[calc(var(--spacing)*24)] font-bold tracking-[-0.05em] max-md:fs-36 max-md:leading-tight"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18 }}
+            >
+              {item.name}
+            </motion.p>
+          </AnimatePresence>
           <p className="fs-20 leading-[calc(var(--spacing)*24)] font-medium tracking-[-0.05em] max-md:fs-28 max-md:leading-snug">
             문화와 예술을 재해석해 새로운 스타일로
             <br />
@@ -62,21 +112,26 @@ export default function NewCollection({ items }: { items: NewInItem[] }) {
           </p>
         </div>
 
+        {/* 컬러 - 같은 제품의 다른 컬러 */}
         <ul className="mt-40 flex gap-10" aria-label="컬러 선택">
-          {items.map((c, i) => (
-            <li key={c.id}>
+          {model.colors.map((c, i) => (
+            <motion.li
+              key={c.id}
+              initial={isModel ? { opacity: 0, scale: 0.6 } : false}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.25, delay: isModel ? 0.1 + i * 0.05 : 0 }}
+            >
               <button
                 type="button"
-                onClick={() => go(i)}
-                aria-label={c.swatchLabel}
-                aria-pressed={i === active}
+                onClick={() => pickColor(i)}
+                aria-label={`${c.swatchLabel} (${c.code.toUpperCase()})`}
+                aria-pressed={i === colorIdx}
+                style={{ background: c.swatch }}
                 className={`relative block size-30 cursor-pointer rounded-full transition-[box-shadow,transform] hover:scale-110 max-md:size-48 ${
-                  i === active ? "shadow-[0_0_0_calc(var(--spacing)*2)_#222831,0_0_0_calc(var(--spacing)*4)_#f9fcff]" : ""
+                  i === colorIdx ? "shadow-[0_0_0_calc(var(--spacing)*2)_#222831,0_0_0_calc(var(--spacing)*4)_#f9fcff]" : ""
                 }`}
-              >
-                <Image src={c.swatch} alt="" fill unoptimized />
-              </button>
-            </li>
+              />
+            </motion.li>
           ))}
         </ul>
 
@@ -89,20 +144,30 @@ export default function NewCollection({ items }: { items: NewInItem[] }) {
           Shop Now
         </a>
 
-        {/* 제품 비주얼: 둥실 떠 있는 애니메이션 + 마우스 틸트 + 컬러 전환 */}
+        {/* 제품 비주얼: 둥실 떠 있는 애니메이션 + 마우스 틸트 + 컬러/모델 전환 */}
         <div
           className="absolute top-432 left-643 h-262 w-799 perspective-[1200px] max-md:top-auto max-md:-bottom-180 max-md:left-auto max-md:right-0 max-md:w-600 max-md:h-200"
           onPointerMove={onMove}
           onPointerLeave={onLeave}
         >
-          <AnimatePresence mode="popLayout" initial={false}>
+          {/* 다른 컬러·모델 이미지 미리 불러오기 */}
+          <div aria-hidden className="pointer-events-none absolute size-0 overflow-hidden opacity-0">
+            {items
+              .flatMap((m) => m.colors)
+              .map((c) => (
+                <Image key={c.id} src={c.image} alt="" width={860} height={860} sizes="42vw" />
+              ))}
+          </div>
+
+          <AnimatePresence mode="popLayout" initial={false} custom={change}>
             <motion.div
               key={item.id}
               className="absolute inset-0"
-              initial={{ opacity: 0, x: 120 * dir, rotate: 8 * dir }}
-              animate={{ opacity: 1, x: 0, rotate: 0 }}
-              exit={{ opacity: 0, x: -120 * dir, rotate: -8 * dir }}
-              transition={{ type: "spring", stiffness: 120, damping: 18 }}
+              custom={change}
+              variants={visualVariants}
+              initial="enter"
+              animate="center"
+              exit="exit"
             >
               {/* 그림자 */}
               <motion.div
@@ -129,16 +194,16 @@ export default function NewCollection({ items }: { items: NewInItem[] }) {
 
       <button
         type="button"
-        aria-label="이전 컬렉션"
-        onClick={() => go(active - 1)}
+        aria-label="이전 제품"
+        onClick={() => goModel(-1)}
         className="absolute top-445 left-109 size-56 cursor-pointer transition-transform hover:-translate-x-6 max-md:top-auto max-md:bottom-60 max-md:left-60 max-md:size-72"
       >
         <Image src="/images/newin_arrow_prev.svg" alt="" fill unoptimized />
       </button>
       <button
         type="button"
-        aria-label="다음 컬렉션"
-        onClick={() => go(active + 1)}
+        aria-label="다음 제품"
+        onClick={() => goModel(1)}
         className="absolute top-445 left-1755 size-56 cursor-pointer transition-transform hover:translate-x-6 max-md:top-auto max-md:bottom-60 max-md:left-auto max-md:right-60 max-md:size-72"
       >
         <Image src="/images/newin_arrow_next.svg" alt="" fill unoptimized />

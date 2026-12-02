@@ -34,20 +34,31 @@ export type OnlyRounzTab = {
   products: Product[];
 };
 
-export type NewInItem = {
+/** 신제품 한 컬러 (= 상품 하나) */
+export type NewInColor = {
   id: string;
-  model: string;
+  /** c1, c2 … 제목에 "melt c3" 처럼 붙음 */
+  code: string;
   name: string;
   url: string;
+  /** 스와치 배경 (CSS background 값: 단색 또는 하바나 같은 그라데이션) */
   swatch: string;
   swatchLabel: string;
   image: string;
   shadow: string;
 };
 
+/** 신제품 한 모델 - 좌우 화살표로 넘기는 단위 */
+export type NewInModel = {
+  model: string;
+  colors: NewInColor[];
+  /** 처음 보여줄 컬러 index */
+  defaultColor: number;
+};
+
 export type MainData = {
   onlyRounz: OnlyRounzTab[];
-  newIn: NewInItem[];
+  newIn: NewInModel[];
 };
 
 function toProduct(p: RawProduct): Product {
@@ -99,30 +110,39 @@ export async function getMainData(): Promise<MainData> {
     { key: "standard", label: "rounz standard", products: pickByBrand(all, "ROUNZ STANDARD", 3) },
   ];
 
-  const melt = (id: string) => byId.get(id);
-  const c3 = melt("3025698");
-  const c1 = melt("3025696");
+  // 신제품: PUBLIC BEACON 최신 모델 - 이미지는 각 상품의 비스듬한 컷(_01)에서 배경을 지운 것
+  const color = (
+    id: string,
+    code: string,
+    swatch: string,
+    swatchLabel: string,
+    image: string,
+    shadow = image,
+  ): NewInColor => {
+    const p = byId.get(id);
+    return { id, code, name: p?.name ?? "", url: p?.url ?? "#", swatch, swatchLabel, image, shadow };
+  };
+  const HAVANA = "radial-gradient(circle at 30% 30%, #8a5a36 0 20%, #3b2418 21% 45%, #6b4129 46% 70%, #2a1810 71%)";
 
-  const newIn: NewInItem[] = [
+  const newIn: NewInModel[] = [
     {
-      id: "3025698",
-      model: "melt c3",
-      name: c3?.name ?? "밀키베이지&로즈골드 MELT C3 퍼블릭비컨 멜트 선글라스",
-      url: c3?.url ?? "#",
-      swatch: "/images/newin_color_beige.svg",
-      swatchLabel: "밀키베이지",
-      image: "/images/newin_melt_c3.png",
-      shadow: "/images/newin_melt_c3_shadow.png",
+      model: "melt",
+      defaultColor: 0, // 피그마: MELT C3
+      colors: [
+        color("3025698", "c3", "#D4CCCA", "밀키베이지", "/images/newin_melt_c3.png", "/images/newin_melt_c3_shadow.png"),
+        color("3025696", "c1", "#1d1d1d", "블랙", "/images/newin_melt_c1.png"),
+        color("3025697", "c2", HAVANA, "다크하바나", "/images/newin_melt_c2.png"),
+      ],
     },
     {
-      id: "3025696",
-      model: "melt c1",
-      name: c1?.name ?? "블랙 MELT C1 퍼블릭비컨 멜트 선글라스",
-      url: c1?.url ?? "#",
-      swatch: "/images/newin_color_black.svg",
-      swatchLabel: "블랙",
-      image: "/images/newin_melt_c1.png",
-      shadow: "/images/newin_melt_c1.png",
+      model: "tie",
+      defaultColor: 0,
+      colors: [
+        color("3025689", "c1", "#1d1d1d", "블랙", "/images/newin_tie_c1_v2.png"),
+        color("3025690", "c2", HAVANA, "다크하바나", "/images/newin_tie_c2_v2.png"),
+        color("3025691", "c3", "radial-gradient(circle at 30% 30%, #c98a4f 0 25%, #7a2e22 26% 55%, #e0b989 56%)", "버건디", "/images/newin_tie_c3_v2.png"),
+        color("3025692", "c4", "#a88a3c", "브라운", "/images/newin_tie_c4_v2.png"),
+      ],
     },
   ];
 

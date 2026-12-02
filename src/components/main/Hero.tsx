@@ -23,10 +23,10 @@ import { LayoutGroup, motion, useInView, useReducedMotion } from "motion/react";
  *  - 얼굴이 0.82° 기울어 있어 같은 각도로 돌린다
  */
 const GLASSES = [
-  { id: "3015136", crop: "/images/hero_frame1_crop.png", wear: "/images/hero_frame1_wear.png", alt: "라운즈스탠다드 BASIC 05 라이트 엠버 투명 안경테", width: 753, height: 253, w: 294, fit: { left: 34.33, top: 29.79, width: 33.53 } },
-  { id: "3015145", crop: "/images/hero_frame2_crop.png", wear: "/images/hero_frame2_wear.png", alt: "라운즈스탠다드 BASIC 08 라이트 그레이 투명 안경테", width: 752, height: 264, w: 294, fit: { left: 34.95, top: 30.0, width: 32.23 } },
-  { id: "3015144", crop: "/images/hero_frame3_crop.png", wear: "/images/hero_frame3_wear.png", alt: "라운즈스탠다드 BASIC 08 블랙 안경테", width: 752, height: 265, w: 295, fit: { left: 35.09, top: 30.05, width: 31.96 } },
-  { id: "3008587", crop: "/images/hero_frame4_crop.png", wear: "/images/hero_frame4_wear.png", alt: "라운즈스탠다드 TITANIUM 04 로즈골드 안경테", width: 564, height: 193, w: 300, fit: { left: 35.43, top: 30.37, width: 31.32 } },
+  { id: "3015148", crop: "/images/hero_rz_3015148_crop.png", wear: "/images/hero_rz_3015148_wear.png", alt: "라운즈스탠다드 BASIC 09 그레이 안경테", width: 751, height: 261, w: 294, fit: { left: 34.89, top: 29.87, width: 32.4 } },
+  { id: "3019693", crop: "/images/hero_rz_3019693_crop.png", wear: "/images/hero_rz_3019693_wear.png", alt: "라운즈스탠다드 RS THIN 02 브라운 하바나&골드 안경테", width: 752, height: 270, w: 294, fit: { left: 35.78, top: 30.19, width: 30.59 } },
+  { id: "3015144", crop: "/images/hero_rz_3015144_crop.png", wear: "/images/hero_rz_3015144_wear.png", alt: "라운즈스탠다드 BASIC 08 블랙 안경테", width: 752, height: 265, w: 295, fit: { left: 35.09, top: 30.05, width: 31.96 } },
+  { id: "3019668", crop: "/images/hero_rz_3019668_crop.png", wear: "/images/hero_rz_3019668_wear.png", alt: "라운즈스탠다드 RS BLOWLINE 02 블랙&골드 하금테", width: 752, height: 249, w: 300, fit: { left: 34.68, top: 29.99, width: 32.8 } },
 ];
 
 /** 피그마 기본 하이라이트: 3번째(블랙 뿔테) - 자동 순환도 여기서 시작 */

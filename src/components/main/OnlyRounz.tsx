@@ -1,8 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { AnimatePresence, motion } from "motion/react";
-import { useState } from "react";
+import { AnimatePresence, motion, useInView } from "motion/react";
+import { useRef, useState } from "react";
 import type { OnlyRounzTab, Product } from "@/lib/products";
 
 const won = (n: number) => n.toLocaleString("ko-KR");
@@ -42,10 +42,10 @@ function ProductCard({ product, index }: { product: Product; index: number }) {
   return (
     <motion.li
       className="w-245"
-      initial={{ opacity: 0, y: 24 }}
+      initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -12 }}
-      transition={{ duration: 0.45, delay: index * 0.08 }}
+      exit={{ opacity: 0, y: -6, transition: { duration: 0.12 } }}
+      transition={{ duration: 0.25, delay: index * 0.04, ease: "easeOut" }}
     >
       <a
         href={product.url}
@@ -94,10 +94,13 @@ export default function OnlyRounz({ tabs }: { tabs: OnlyRounzTab[] }) {
   const [active, setActive] = useState(() => Math.max(0, tabs.findIndex((t) => t.key === "stylework")));
   const tab = tabs[active];
   const banner = BANNERS[tab.key] ?? BANNERS.stylework;
+  const sectionRef = useRef<HTMLElement>(null);
+  // 섹션이 가까워지면(아래 800px 전) 다른 브랜드 상품 사진을 미리 받아 둠
+  const near = useInView(sectionRef, { once: true, margin: "0px 0px 800px 0px" });
   const move = (dir: 1 | -1) => setActive((i) => (i + dir + tabs.length) % tabs.length);
 
   return (
-    <section aria-labelledby="only-rounz-title" className="flex flex-col items-center bg-snow px-240 py-100 max-md:px-40">
+    <section ref={sectionRef} aria-labelledby="only-rounz-title" className="relative flex flex-col items-center bg-snow px-240 py-100 max-md:px-40">
       <div className="flex w-1444 flex-col items-center gap-40 max-md:w-full">
         <div className="flex flex-col items-center gap-37">
           <h2 id="only-rounz-title" className="fs-40 leading-none font-bold tracking-[-0.05em] text-point uppercase max-md:fs-56">
@@ -132,6 +135,16 @@ export default function OnlyRounz({ tabs }: { tabs: OnlyRounzTab[] }) {
           </div>
         </div>
 
+        {/* 다른 브랜드 상품 사진 미리 불러오기 (탭을 넘길 때 빈 칸 없이 바로 보이게) */}
+        <div aria-hidden className="pointer-events-none absolute size-0 overflow-hidden opacity-0">
+          {near && tabs.flatMap((t) =>
+            t.products.flatMap((p) => [
+              <Image key={`${t.key}-${p.id}-m`} src={p.image} alt="" width={245} height={246} sizes="245px" loading="eager" />,
+              <Image key={`${t.key}-${p.id}-h`} src={p.hoverImage} alt="" width={245} height={246} sizes="245px" loading="eager" />,
+            ]),
+          )}
+        </div>
+
         <div className="flex w-full items-center justify-center gap-42 max-md:flex-col-reverse max-md:gap-80">
           <ul className="flex min-h-321 items-center gap-20 max-md:w-full max-md:justify-center">
             <AnimatePresence mode="wait">
@@ -153,7 +166,7 @@ export default function OnlyRounz({ tabs }: { tabs: OnlyRounzTab[] }) {
                   className="absolute inset-0"
                   initial={false}
                   animate={{ opacity: on ? 1 : 0, scale: on ? 1 : 1.06 }}
-                  transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+                  transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
                 >
                   <Image
                     src={b.image}
@@ -171,10 +184,10 @@ export default function OnlyRounz({ tabs }: { tabs: OnlyRounzTab[] }) {
               <motion.div
                 key={tab.key}
                 className="relative flex w-full flex-col items-center gap-15 text-center uppercase"
-                initial={{ opacity: 0, y: 12 }}
+                initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -8 }}
-                transition={{ duration: 0.35 }}
+                exit={{ opacity: 0, y: -6, transition: { duration: 0.12 } }}
+                transition={{ duration: 0.25 }}
               >
                 <p className="fs-16 leading-none font-bold tracking-[-0.05em] text-gold max-md:fs-24">{tab.label}</p>
                 <div className="flex flex-col gap-10 text-snow">

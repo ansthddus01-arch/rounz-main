@@ -1,14 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { LayoutGroup, motion, useReducedMotion } from "motion/react";
+import { LayoutGroup, motion, useInView, useReducedMotion } from "motion/react";
 
 /**
  * 히어로 안경 써보기
- *  - 아래 안경을 누르면 그 안경이 모델 얼굴로 날아가 씌워진다 (motion layoutId 공유 레이아웃 애니메이션)
- *  - 다른 안경을 누르면 쓰던 안경은 제자리로 돌아가고 새 안경이 씌워진다. 쓰고 있는 안경을 다시 누르면 벗는다
- *  - 처음 들어오면 피그마에서 강조된 3번째(블랙 뿔테)가 한 번 저절로 씌워진다 (AUTO_WEAR)
+ *  - 자동 애니메이션(클릭 없음): FIRST_DELAY 뒤 블랙 뿔테가 진열 자리에서 얼굴로 날아가 씌워지고,
+ *    HOLD 마다 다음 안경으로 바뀐다(쓰던 안경은 제자리로). motion layoutId 공유 레이아웃 애니메이션
+ *  - 히어로가 화면에 보일 때만 돌아간다 (useInView)
+ *  - 얼굴로 가는 안경은 처음부터 wear(앞테만) 이미지라 날아가는 동안 다리가 보이지 않는다
  *
  * 이미지
  *  - crop: 진열용 상품 사진 (다리가 렌즈 안으로 비침)
@@ -26,11 +27,11 @@ const GLASSES = [
   { crop: "/images/hero_glasses4_crop.png", wear: "/images/hero_glasses4_wear.png", alt: "골드 메탈 안경", w: 319, fit: { left: 34.28, top: 30.48, width: 33.59 } },
 ];
 
-/** 피그마 기본 하이라이트: 3번째(블랙 뿔테) */
+/** 피그마 기본 하이라이트: 3번째(블랙 뿔테) - 자동 순환도 여기서 시작 */
 const HIGHLIGHT = 2;
-/** 처음 들어왔을 때 하이라이트 안경을 저절로 씌울지, 몇 ms 뒤에 */
-const AUTO_WEAR = true;
-const AUTO_WEAR_DELAY = 1200;
+/** 처음 씌우기까지(ms) / 한 안경을 쓰고 있는 시간(ms) */
+const FIRST_DELAY = 1200;
+const HOLD = 3200;
 /** 얼굴 기울기 (모델 사진 눈동자 기울기) */
 const FACE_TILT = -0.82;
 /** 날아가는 움직임 */
@@ -39,27 +40,27 @@ const FLIGHT = { type: "spring", stiffness: 170, damping: 22, mass: 0.9 } as con
 const GLASSES_SIZES = "(max-width: 768px) 40vw, 360px";
 
 export default function Hero() {
-  const [worn, setWorn] = useState<number | null>(null);
-  const [touched, setTouched] = useState(false);
+  const sectionRef = useRef<HTMLElement>(null);
+  const inView = useInView(sectionRef, { amount: 0.3 });
+  // worn: 지금 얼굴에 있는 안경 / left: 방금 얼굴에서 내려가는 안경
+  const [{ worn, left }, setState] = useState<{ worn: number | null; left: number | null }>({ worn: null, left: null });
   const reduce = useReducedMotion();
 
-  // 처음 한 번, 강조된 안경을 저절로 씌움 (사용자가 먼저 누르면 건너뜀)
+  // 자동 애니메이션: 블랙 뿔테부터 HOLD 마다 다음 안경으로 바꿔 씌움 (화면에 보일 때만)
   useEffect(() => {
-    if (!AUTO_WEAR || touched) return;
-    const t = setTimeout(() => setWorn((w) => (w === null ? HIGHLIGHT : w)), AUTO_WEAR_DELAY);
+    if (!inView) return;
+    const next = () =>
+      setState(({ worn: w }) => ({ worn: w === null ? HIGHLIGHT : (w + 1) % GLASSES.length, left: w }));
+    const t = setTimeout(next, worn === null ? FIRST_DELAY : HOLD);
     return () => clearTimeout(t);
-  }, [touched]);
-
-  const toggle = (i: number) => {
-    setTouched(true);
-    setWorn((w) => (w === i ? null : i));
-  };
+  }, [inView, worn]);
 
   const flight = reduce ? { duration: 0 } : FLIGHT;
   const current = worn === null ? null : GLASSES[worn];
 
   return (
     <section
+      ref={sectionRef}
       aria-label="메인 비주얼"
       className="relative h-1022 overflow-hidden bg-[radial-gradient(closest-side,#c8dbfd,#a7c6fd)] max-md:h-1300"
     >
@@ -74,7 +75,7 @@ export default function Hero() {
         <div className="absolute top-378 left-574 h-683 w-761 max-md:top-546 max-md:left-1/2 max-md:-translate-x-1/2">
           <Image
             src="/images/hero_model_bare.png"
-            alt={current ? `${current.alt}을 쓴 여성 모델` : "여성 모델"}
+            alt="안경을 바꿔 쓰는 여성 모델"
             width={1324}
             height={1188}
             preload
@@ -88,15 +89,15 @@ export default function Hero() {
             ))}
           </div>
 
+          {/* 얼굴로 가는 안경: 처음부터 앞테만 남은 사진(wear)이라 날아가는 동안 다리가 보이지 않음 */}
           {current && worn !== null && (
-            <motion.button
+            <motion.div
               key={worn}
-              type="button"
+              aria-hidden
               layoutId={`hero-glasses-${worn}`}
               transition={flight}
-              onClick={() => toggle(worn)}
-              aria-label={`${current.alt} 벗기`}
-              className="absolute z-10 cursor-pointer drop-shadow-[0_calc(var(--spacing)*7)_calc(var(--spacing)*6)_rgba(60,40,40,0.28)]"
+              layoutCrossfade={false}
+              className="pointer-events-none absolute z-10 drop-shadow-[0_calc(var(--spacing)*7)_calc(var(--spacing)*6)_rgba(60,40,40,0.28)]"
               style={{
                 left: `${current.fit.left}%`,
                 top: `${current.fit.top}%`,
@@ -105,60 +106,66 @@ export default function Hero() {
               }}
             >
               <Image src={current.wear} alt="" width={1408} height={462} sizes={GLASSES_SIZES} className="h-auto w-full" />
-              {/* 날아오는 동안은 진열 사진이 보이다가, 얼굴에 닿으면 앞테만 남은 사진으로 바뀜 */}
-              <motion.span
-                aria-hidden
-                className="absolute inset-0"
-                initial={{ opacity: reduce ? 0 : 1 }}
-                animate={{ opacity: 0 }}
-                transition={{ delay: reduce ? 0 : 0.35, duration: reduce ? 0 : 0.25 }}
-              >
-                <Image src={current.crop} alt="" width={1408} height={462} sizes={GLASSES_SIZES} className="h-auto w-full" />
-              </motion.span>
-            </motion.button>
+            </motion.div>
           )}
         </div>
 
-        {/* 안경 목록 - 누르면 얼굴에 씌워짐 */}
-        <ul className="absolute top-853 left-1/2 flex -translate-x-1/2 items-end gap-74 max-md:top-1110 max-md:gap-24">
+        {/* 안경 목록 - 자동으로 하나씩 얼굴로 날아갔다 돌아옴 */}
+        <ul className="pointer-events-none absolute top-853 left-1/2 flex -translate-x-1/2 items-end gap-74 max-md:top-1110 max-md:gap-24">
           {GLASSES.map((g, i) => {
             const isWorn = worn === i;
-            const isActive = worn === null ? i === HIGHLIGHT : false;
+            const isActive = worn === null && i === HIGHLIGHT;
             return (
               <li key={g.crop} style={{ width: `calc(var(--spacing) * ${g.w})` }} className="relative max-md:w-190!">
-                {/* 자리 유지용 (안경이 얼굴로 가도 줄이 흔들리지 않게) */}
-                <Image
-                  src={g.crop}
-                  alt=""
-                  aria-hidden
-                  width={1408}
-                  height={462}
-                  sizes={GLASSES_SIZES}
-                  className={`h-auto w-full transition-opacity duration-300 ${isWorn ? "opacity-15" : "opacity-0"}`}
-                />
+                {/* 자리 유지용 (안경이 얼굴로 가도 줄이 흔들리지 않게, 보이지 않음) */}
+                <Image src={g.crop} alt="" aria-hidden width={1408} height={462} sizes={GLASSES_SIZES} className="invisible h-auto w-full" />
                 {!isWorn && (
-                  <motion.button
-                    type="button"
+                  <motion.div
                     layoutId={`hero-glasses-${i}`}
                     transition={flight}
-                    onClick={() => toggle(i)}
-                    aria-label={`${g.alt} 써보기`}
-                    className={`group absolute inset-0 cursor-pointer transition-[opacity,filter] duration-300 ${
-                      isActive
-                        ? "drop-shadow-[0_0_5px_#007be5]"
-                        : "opacity-50 blur-[1px] hover:opacity-100 hover:blur-none hover:drop-shadow-[0_0_5px_#007be5] focus-visible:opacity-100 focus-visible:blur-none"
-                    }`}
-                    whileHover={reduce ? undefined : { y: -6 }}
+                    layoutCrossfade={false}
+                    className="absolute inset-0"
                   >
-                    <Image src={g.crop} alt="" width={1408} height={462} sizes={GLASSES_SIZES} className="h-auto w-full" />
-                  </motion.button>
+                    {/* 얼굴에서 내려오는 안경: 출발할 땐 앞테 사진, 자리에 거의 닿으면 진열 사진으로 (다리가 얼굴 위에 보이지 않게) */}
+                    {(() => {
+                      const leaving = left === i && !reduce;
+                      const swap = { delay: 0.45, duration: 0.3 };
+                      return (
+                        <>
+                          <motion.div initial={leaving ? { opacity: 0 } : false} animate={{ opacity: 1 }} transition={swap}>
+                            {/* 흐림·투명도는 안쪽 이미지에 (layoutId 요소의 opacity 는 motion 이 덮어씀) */}
+                            <Image
+                              src={g.crop}
+                              alt={g.alt}
+                              width={1408}
+                              height={462}
+                              sizes={GLASSES_SIZES}
+                              className={`h-auto w-full transition-[opacity,filter] duration-500 ${
+                                isActive ? "drop-shadow-[0_0_5px_#007be5]" : "opacity-50 blur-[1px]"
+                              }`}
+                            />
+                          </motion.div>
+                          {leaving && (
+                            <motion.div
+                              aria-hidden
+                              className="absolute inset-0"
+                              initial={{ opacity: 1 }}
+                              animate={{ opacity: 0 }}
+                              transition={swap}
+                            >
+                              <Image src={g.wear} alt="" width={1408} height={462} sizes={GLASSES_SIZES} className="h-auto w-full" />
+                            </motion.div>
+                          )}
+                        </>
+                      );
+                    })()}
+                  </motion.div>
                 )}
               </li>
             );
           })}
         </ul>
       </LayoutGroup>
-
       {/* 3. 하단 퀵메뉴 - 느린 위아래 바운스 */}
       <motion.div
         className="absolute top-715 left-1724 h-107 w-146 max-md:top-auto max-md:bottom-40 max-md:left-auto max-md:right-40 max-md:scale-150 max-md:origin-bottom-right"

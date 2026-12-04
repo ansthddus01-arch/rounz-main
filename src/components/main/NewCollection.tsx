@@ -2,14 +2,17 @@
 
 import Image from "next/image";
 import { AnimatePresence, motion, useMotionValue, useSpring, useTransform, type Variants } from "motion/react";
-import { useState, type PointerEvent } from "react";
+import { useRef, useState, type PointerEvent } from "react";
 import type { NewInModel } from "@/lib/products";
 
 /**
  * 신제품 (PUBLIC BEACON)
  *  - 좌우 화살표: 다른 제품(모델)으로 넘김 - 옆으로 밀려나며 바뀜
  *  - 컬러 스와치: 같은 제품의 다른 컬러 - 제자리에서 부드럽게 겹쳐 바뀜
+ *  - 모바일: 피그마처럼 화살표 없이, 제품 이미지를 좌우로 밀어서(스와이프) 다른 제품으로 넘김
  */
+/** 이 거리(px) 이상 가로로 밀면 다음/이전 제품 */
+const SWIPE_PX = 40;
 type Change = { kind: "model" | "color"; dir: 1 | -1 };
 
 const SLIDE = { type: "spring", stiffness: 120, damping: 18 } as const;
@@ -67,6 +70,21 @@ export default function NewCollection({ items }: { items: NewInModel[] }) {
   const onLeave = () => {
     mx.set(0);
     my.set(0);
+  };
+
+  // 스와이프로 제품 넘기기 (터치·펜만 - 마우스는 틸트와 화살표를 씀)
+  const swipeStart = useRef<{ x: number; y: number } | null>(null);
+  const onSwipeStart = (e: PointerEvent<HTMLDivElement>) => {
+    swipeStart.current = e.pointerType === "mouse" ? null : { x: e.clientX, y: e.clientY };
+  };
+  const onSwipeEnd = (e: PointerEvent<HTMLDivElement>) => {
+    const start = swipeStart.current;
+    swipeStart.current = null;
+    if (!start) return;
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+    if (Math.abs(dx) < SWIPE_PX || Math.abs(dx) < Math.abs(dy)) return;
+    goModel(dx < 0 ? 1 : -1);
   };
 
   return (
@@ -147,9 +165,12 @@ export default function NewCollection({ items }: { items: NewInModel[] }) {
         {/* 제품 비주얼: 둥실 떠 있는 애니메이션 + 마우스 틸트 + 컬러/모델 전환
             모바일은 피그마처럼 제목과 설명 사이(order-2)에 전체 폭으로 둔다 */}
         <div
-          className="absolute top-432 left-643 h-262 w-799 perspective-[1200px] max-md:relative max-md:top-auto max-md:left-auto max-md:order-2 max-md:mt-90 max-md:h-270 max-md:w-full"
+          className="absolute top-432 left-643 h-262 w-799 perspective-[1200px] max-md:relative max-md:top-auto max-md:left-auto max-md:order-2 max-md:mt-90 max-md:h-270 max-md:w-full max-md:touch-pan-y"
           onPointerMove={onMove}
           onPointerLeave={onLeave}
+          onPointerDown={onSwipeStart}
+          onPointerUp={onSwipeEnd}
+          onPointerCancel={() => (swipeStart.current = null)}
         >
           {/* 다른 컬러·모델 이미지 미리 불러오기 */}
           <div aria-hidden className="pointer-events-none absolute size-0 overflow-hidden opacity-0">
@@ -198,7 +219,7 @@ export default function NewCollection({ items }: { items: NewInModel[] }) {
         type="button"
         aria-label="이전 제품"
         onClick={() => goModel(-1)}
-        className="absolute top-445 left-109 size-56 cursor-pointer transition-transform hover:-translate-x-6 max-md:top-auto max-md:bottom-60 max-md:left-60 max-md:size-72"
+        className="absolute top-445 left-109 size-56 cursor-pointer transition-transform hover:-translate-x-6 max-md:hidden"
       >
         <Image src="/images/newin_arrow_prev.svg" alt="" fill unoptimized />
       </button>
@@ -206,7 +227,7 @@ export default function NewCollection({ items }: { items: NewInModel[] }) {
         type="button"
         aria-label="다음 제품"
         onClick={() => goModel(1)}
-        className="absolute top-445 left-1755 size-56 cursor-pointer transition-transform hover:translate-x-6 max-md:top-auto max-md:bottom-60 max-md:left-auto max-md:right-60 max-md:size-72"
+        className="absolute top-445 left-1755 size-56 cursor-pointer transition-transform hover:translate-x-6 max-md:hidden"
       >
         <Image src="/images/newin_arrow_next.svg" alt="" fill unoptimized />
       </button>

@@ -6,8 +6,10 @@ import { LayoutGroup, motion, useInView, useReducedMotion } from "motion/react";
 
 /**
  * 히어로 안경 써보기
- *  - 자동 애니메이션(클릭 없음): FIRST_DELAY 뒤 블랙 뿔테가 진열 자리에서 얼굴로 날아가 씌워지고,
- *    HOLD 마다 다음 안경으로 바뀐다(쓰던 안경은 제자리로). motion layoutId 공유 레이아웃 애니메이션
+ *  - 자동 애니메이션(클릭 없음), 피그마 순서대로 한 안경마다
+ *    ① 진열 줄에서 선택되어 파란 하이라이트(GLOW) → ② 하이라이트가 사라지고(FADE)
+ *    → ③ 얼굴로 날아가 씌워짐(쓰던 안경은 제자리로) → HOLD 뒤 다음 안경 선택.
+ *    motion layoutId 공유 레이아웃 애니메이션
  *  - 히어로가 화면에 보일 때만 돌아간다 (useInView)
  *  - 얼굴로 가는 안경은 처음부터 wear(앞테만) 이미지라 날아가는 동안 다리가 보이지 않는다
  *
@@ -31,9 +33,11 @@ const GLASSES = [
 
 /** 피그마 기본 하이라이트: 3번째(블랙 뿔테) - 자동 순환도 여기서 시작 */
 const HIGHLIGHT = 2;
-/** 처음 씌우기까지(ms) / 한 안경을 쓰고 있는 시간(ms) */
+/** 첫 하이라이트 유지(ms) / 하이라이트 유지(ms) / 하이라이트가 사라지는 시간(ms) / 한 안경을 쓰고 있는 시간(ms) */
 const FIRST_DELAY = 1200;
-const HOLD = 3200;
+const GLOW = 900;
+const FADE = 450;
+const HOLD = 2600;
 /** 얼굴 기울기 (모델 사진 눈동자 기울기) */
 const FACE_TILT = -0.82;
 /** 날아가는 움직임 */
@@ -41,21 +45,29 @@ const FLIGHT = { type: "spring", stiffness: 170, damping: 22, mass: 0.9 } as con
 /** next/image 가 같은 주소를 쓰도록 진열·얼굴·미리 불러오기에 같은 sizes 사용 */
 const GLASSES_SIZES = "(max-width: 768px) 40vw, 360px";
 
+type HeroState = { worn: number | null; left: number | null; target: number | null; stage: "glow" | "fade" };
+
 export default function Hero() {
   const sectionRef = useRef<HTMLElement>(null);
   const inView = useInView(sectionRef, { amount: 0.3 });
   // worn: 지금 얼굴에 있는 안경 / left: 방금 얼굴에서 내려가는 안경
-  const [{ worn, left }, setState] = useState<{ worn: number | null; left: number | null }>({ worn: null, left: null });
+  // target: 진열 줄에서 선택된 다음 안경 / stage: glow(하이라이트) → fade(하이라이트 사라짐) → 얼굴로
+  const [{ worn, left, target, stage }, setState] = useState<HeroState>({ worn: null, left: null, target: HIGHLIGHT, stage: "glow" });
   const reduce = useReducedMotion();
 
-  // 자동 애니메이션: 블랙 뿔테부터 HOLD 마다 다음 안경으로 바꿔 씌움 (화면에 보일 때만)
+  // 자동 애니메이션 (화면에 보일 때만): 선택·하이라이트 → 하이라이트 사라짐 → 씌우기 → HOLD 뒤 다음 안경 선택
   useEffect(() => {
     if (!inView) return;
-    const next = () =>
-      setState(({ worn: w }) => ({ worn: w === null ? HIGHLIGHT : (w + 1) % GLASSES.length, left: w }));
-    const t = setTimeout(next, worn === null ? FIRST_DELAY : HOLD);
+    let t: ReturnType<typeof setTimeout>;
+    if (target === null) {
+      t = setTimeout(() => setState((s) => ({ ...s, target: s.worn === null ? HIGHLIGHT : (s.worn + 1) % GLASSES.length, stage: "glow" })), HOLD);
+    } else if (stage === "glow") {
+      t = setTimeout(() => setState((s) => ({ ...s, stage: "fade" })), worn === null ? FIRST_DELAY : GLOW);
+    } else {
+      t = setTimeout(() => setState((s) => ({ worn: s.target, left: s.worn, target: null, stage: "glow" })), FADE);
+    }
     return () => clearTimeout(t);
-  }, [inView, worn]);
+  }, [inView, worn, target, stage]);
 
   const flight = reduce ? { duration: 0 } : FLIGHT;
   const current = worn === null ? null : GLASSES[worn];
@@ -64,17 +76,18 @@ export default function Hero() {
     <section
       ref={sectionRef}
       aria-label="메인 비주얼"
-      className="relative h-1022 overflow-hidden bg-[radial-gradient(closest-side,#c8dbfd,#a7c6fd)] max-md:h-1300"
+      className="relative h-1022 overflow-hidden bg-[radial-gradient(closest-side,#c8dbfd,#a7c6fd)] max-md:h-1260"
     >
       {/* 1. 텍스트 고정 */}
-      <h2 className="absolute top-144 left-1/2 -translate-x-1/2 text-center font-display fs-144 leading-none whitespace-nowrap text-point uppercase max-md:top-220 max-md:fs-104">
+      <h2 className="absolute top-144 left-1/2 -translate-x-1/2 text-center font-display fs-144 leading-none whitespace-nowrap text-point uppercase max-md:top-270 max-md:fs-105">
         <span className="block">Find your</span>
         <span className="block">perfect fit</span>
       </h2>
 
       <LayoutGroup>
         {/* 모델 (안경 없는 사진) + 씌운 안경 */}
-        <div className="absolute top-378 left-574 h-683 w-761 max-md:top-546 max-md:left-1/2 max-md:-translate-x-1/2">
+        {/* 모바일: 피그마처럼 화면 폭을 꽉 채우고 아래 끝까지 내려와 배경이 남지 않게 (높이 445px 기준 cover) */}
+        <div className="absolute top-378 left-574 h-683 w-761 max-md:top-440 max-md:left-1/2 max-md:h-834.5 max-md:w-930 max-md:-translate-x-1/2">
           <Image
             src="/images/hero_model_bare.png"
             alt="안경을 바꿔 쓰는 여성 모델"
@@ -113,12 +126,13 @@ export default function Hero() {
         </div>
 
         {/* 안경 목록 - 자동으로 하나씩 얼굴로 날아갔다 돌아옴 */}
-        <ul className="pointer-events-none absolute top-853 left-1/2 flex -translate-x-1/2 items-end gap-74 max-md:top-1110 max-md:gap-24">
+        <ul className="pointer-events-none absolute top-853 left-1/2 flex -translate-x-1/2 items-end gap-74 max-md:top-1123 max-md:gap-45">
           {GLASSES.map((g, i) => {
             const isWorn = worn === i;
-            const isActive = worn === null && i === HIGHLIGHT;
+            const isTarget = target === i;
+            const isGlow = isTarget && stage === "glow";
             return (
-              <li key={g.crop} style={{ width: `calc(var(--spacing) * ${g.w})` }} className="relative max-md:w-190!">
+              <li key={g.crop} style={{ width: `calc(var(--spacing) * ${g.w})` }} className="relative max-md:w-168.75!">
                 {/* 자리 유지용 (안경이 얼굴로 가도 줄이 흔들리지 않게, 보이지 않음) */}
                 <Image src={g.crop} alt="" aria-hidden width={g.width} height={g.height} sizes={GLASSES_SIZES} className="invisible h-auto w-full" />
                 {!isWorn && (
@@ -143,7 +157,7 @@ export default function Hero() {
                               height={g.height}
                               sizes={GLASSES_SIZES}
                               className={`h-auto w-full transition-[opacity,filter] duration-500 ${
-                                isActive ? "drop-shadow-[0_0_5px_#007be5]" : "opacity-50 blur-[1px]"
+                                isGlow ? "drop-shadow-[0_0_5px_#007be5]" : isTarget ? "" : "opacity-50 blur-[1px]"
                               }`}
                             />
                           </motion.div>
@@ -170,7 +184,7 @@ export default function Hero() {
       </LayoutGroup>
       {/* 3. 하단 퀵메뉴 - 느린 위아래 바운스 */}
       <motion.div
-        className="absolute top-715 left-1724 h-107 w-146 max-md:top-auto max-md:bottom-40 max-md:left-auto max-md:right-40 max-md:scale-150 max-md:origin-bottom-right"
+        className="absolute top-715 left-1724 h-107 w-146 max-md:top-auto max-md:bottom-262 max-md:left-auto max-md:right-39 max-md:scale-150 max-md:origin-bottom-right"
         animate={{ y: [0, -14, 0] }}
         transition={{ duration: 2.4, repeat: Infinity, ease: "easeInOut" }}
       >

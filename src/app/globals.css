@@ -63,3 +63,9 @@ body {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* 히어로: 선택된 안경 하이라이트 (피그마 Drop shadow #007BE5, blur 5)
+   얇고 밝은 테에서도 테 둘레가 또렷하게 빛나도록 좁은 그림자 두 겹 */
+.glasses-glow {
+  filter: drop-shadow(0 0 2px #007be5) drop-shadow(0 0 4px #007be5);
+}

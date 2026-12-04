@@ -35,8 +35,8 @@ const GLASSES = [
 const HIGHLIGHT = 2;
 /** 첫 하이라이트 유지(ms) / 하이라이트 유지(ms) / 하이라이트가 사라지는 시간(ms) / 한 안경을 쓰고 있는 시간(ms) */
 const FIRST_DELAY = 1200;
-const GLOW = 900;
-const FADE = 450;
+const GLOW = 1500;
+const FADE = 500;
 const HOLD = 2600;
 /** 얼굴 기울기 (모델 사진 눈동자 기울기) */
 const FACE_TILT = -0.82;
@@ -157,7 +157,7 @@ export default function Hero() {
                               height={g.height}
                               sizes={GLASSES_SIZES}
                               className={`h-auto w-full transition-[opacity,filter] duration-500 ${
-                                isGlow ? "drop-shadow-[0_0_5px_#007be5]" : isTarget ? "" : "opacity-50 blur-[1px]"
+                                isGlow ? "glasses-glow" : isTarget ? "" : "opacity-50 blur-[1px]"
                               }`}
                             />
                           </motion.div>

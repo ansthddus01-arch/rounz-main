@@ -71,8 +71,8 @@ export default function NewCollection({ items }: { items: NewInModel[] }) {
 
   return (
     <section aria-labelledby="new-in-title" className="relative overflow-hidden bg-ink px-240 py-120 max-md:px-60 max-md:pb-200">
-      <div className="relative w-889 max-md:w-full">
-        <div className="flex flex-col gap-24 leading-none">
+      <div className="relative w-889 max-md:flex max-md:w-full max-md:flex-col">
+        <div className="flex flex-col gap-24 leading-none max-md:order-1">
           <p className="font-[Arial,sans-serif] fs-56 font-bold tracking-[-0.05em] text-point">New In</p>
           <h2 id="new-in-title" className="flex flex-col fs-108 font-black uppercase max-md:fs-96">
             <span className="text-white">public beacon</span>
@@ -92,7 +92,7 @@ export default function NewCollection({ items }: { items: NewInModel[] }) {
           </h2>
         </div>
 
-        <div className="mt-80 flex flex-col gap-36 text-snow">
+        <div className="mt-80 flex flex-col gap-36 text-snow max-md:order-3 max-md:mt-90">
           <AnimatePresence mode="wait" initial={false}>
             <motion.p
               key={item.id}
@@ -113,7 +113,7 @@ export default function NewCollection({ items }: { items: NewInModel[] }) {
         </div>
 
         {/* 컬러 - 같은 제품의 다른 컬러 */}
-        <ul className="mt-40 flex gap-10" aria-label="컬러 선택">
+        <ul className="mt-40 flex gap-10 max-md:order-4" aria-label="컬러 선택">
           {model.colors.map((c, i) => (
             <motion.li
               key={c.id}
@@ -139,14 +139,15 @@ export default function NewCollection({ items }: { items: NewInModel[] }) {
           href={item.url}
           target="_blank"
           rel="noreferrer"
-          className="mt-80 flex h-72 w-213 items-center justify-center rounded-full border border-white bg-white fs-20 leading-none font-bold tracking-[-0.05em] text-ink transition-colors hover:bg-transparent hover:text-white max-md:h-100 max-md:w-300 max-md:fs-28"
+          className="mt-80 flex h-72 w-213 items-center justify-center rounded-full border border-white bg-white fs-20 leading-none font-bold tracking-[-0.05em] text-ink transition-colors hover:bg-transparent hover:text-white max-md:order-5 max-md:h-100 max-md:w-300 max-md:fs-28"
         >
           Shop Now
         </a>
 
-        {/* 제품 비주얼: 둥실 떠 있는 애니메이션 + 마우스 틸트 + 컬러/모델 전환 */}
+        {/* 제품 비주얼: 둥실 떠 있는 애니메이션 + 마우스 틸트 + 컬러/모델 전환
+            모바일은 피그마처럼 제목과 설명 사이(order-2)에 전체 폭으로 둔다 */}
         <div
-          className="absolute top-432 left-643 h-262 w-799 perspective-[1200px] max-md:top-auto max-md:-bottom-180 max-md:left-auto max-md:right-0 max-md:w-600 max-md:h-200"
+          className="absolute top-432 left-643 h-262 w-799 perspective-[1200px] max-md:relative max-md:top-auto max-md:left-auto max-md:order-2 max-md:mt-90 max-md:h-270 max-md:w-full"
           onPointerMove={onMove}
           onPointerLeave={onLeave}
         >
